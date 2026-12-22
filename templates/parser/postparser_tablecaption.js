@@ -30,8 +30,9 @@ html = html.replace(
         const prefix = caption.startsWith('.') ? '表@TABLE_COUNT_PLACEHOLDER@:\t' : '';
         const displayCaption = caption.startsWith('.') ? caption.slice(1) : caption;
         const captionHtml = `<figcaption style="text-align: center; overflow-wrap: break-word;">${prefix}${displayCaption}</figcaption>`;
-        const parts = "@TABLE_CAPTION_POSITION@" === "bottom" ? [tableHtml, captionHtml] : [captionHtml, tableHtml];
-        return `<figure style="width: fit-content; max-width: 100%; margin: 0 auto;">
+        const isBottom = "@TABLE_CAPTION_POSITION@" === "bottom";
+        const parts = isBottom ? [tableHtml, captionHtml] : [captionHtml, tableHtml];
+        return `<figure style="width: fit-content; max-width: 100%; margin: 0 auto;${isBottom ? " margin-bottom: 15px;" : ""}">
 ${parts.join("\n")}
 </figure>`;
     }
