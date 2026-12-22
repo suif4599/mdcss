@@ -90,10 +90,11 @@ ${imgTag}
         match = style.match(/width:\s*(\d{1,4}(?:px|%))/i);
         const width = match ? match[1] : '100%';
         style = style.replace(/width:\s*\d{1,4}(?:px|%)/g, `width: 100%`);
+        style += '; align-self: center';
         imgTag = rewriteImgStyle(imgTag, style);
         // 子图标题：不参与全局图号，改用 (a)(b)(c) 占位符，在归组时按顺序替换
         const subCaption = caption.startsWith('.') ? `@SUBFIGURE_PLACEHOLDER@\t` + caption.slice(1) : caption;
-        return `<figure class="mdcss-fig mdcss-fig-row" style="width: ${width}; margin: 0; display: inline-block; vertical-align: top;">
+        return `<figure class="mdcss-fig mdcss-fig-row" style="width: ${width}; margin: 0; flex: 0 0 auto; display: grid; grid-template-rows: 1fr auto; justify-items: center;">
 ${imgTag}
     ${subCaption ? `<figcaption style="text-align: center; overflow-wrap: break-word;">${subCaption}</figcaption>` : ''}
 </figure>`;
@@ -134,7 +135,9 @@ html = html.replace(
         let subIdx = 0;
         match = match.replace(/@SUBFIGURE_PLACEHOLDER@/g, () => `(${subLabel(subIdx++)})`);
         return `<figure class="mdcss-fig-group" style="text-align: center; width: 100%; margin: 0 auto;">
+<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 0.5em;">
 ${match}
+</div>
 ${generalCaption || ''}
 </figure>`;
     }

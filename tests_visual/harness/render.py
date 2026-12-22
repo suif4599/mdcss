@@ -261,6 +261,9 @@ def render_pdf(case_dir: Path, out_dir: Path) -> Path:
     assets = PROJECT_ROOT / "docs" / "assets"
     if assets.is_dir():
         shutil.copytree(assets, notebook_dir / "assets", dirs_exist_ok=True)
+    case_assets = case_dir / "assets"
+    if case_assets.is_dir():
+        shutil.copytree(case_assets, notebook_dir / "assets", dirs_exist_ok=True)
     (notebook_dir / "note.md").write_text(read_case_markdown(case_dir), encoding="ascii")
     _build_artifacts(config, notebook_dir)
     html_path = notebook_dir / "export.html"
