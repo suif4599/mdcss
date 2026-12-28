@@ -74,12 +74,18 @@ def _unique_keep_order(values: list[str]) -> list[str]:
 
 
 def _name_aliases(font: TTFont) -> list[str]:
+    # local() in @font-face resolves full names (name ID 4) and PostScript
+    # names (name ID 6) only. Family names (name IDs 1/16) are shared by every
+    # weight/style variant, so local('Segoe UI') on the italic face would load
+    # the upright Regular font instead of the italic one; such a face is then
+    # treated as italic by the browser, which suppresses synthetic obliquing
+    # and leaves digits/Latin text upright. Keep only face-specific names.
     aliases: list[str] = []
     name_table = font.get("name")
     if name_table is None or not hasattr(name_table, "names"):
         return aliases
     for record in name_table.names:  # type: ignore[attr-defined]
-        if record.nameID not in {1, 4, 6, 16, 17}:
+        if record.nameID not in {4, 6}:
             continue
         try:
             value = record.toUnicode().strip()
@@ -269,8 +275,6 @@ def _read_font_entry(
     if family_name is None:
         raise ValueError(f"Unable to determine font family name: {font_path}")
     aliases = _name_aliases(font)
-    if family_name not in aliases:
-        aliases.insert(0, family_name)
 
     weight = 400
     if "OS/2" in font:

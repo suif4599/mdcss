@@ -47,6 +47,63 @@ class TestUniqueKeepOrder:
         assert _unique_keep_order(["a", "", "b"]) == ["a", "b"]
 
 
+class TestNameAliases:
+    class _Record:
+        def __init__(self, name_id: int, value: str) -> None:
+            self.nameID = name_id
+            self._value = value
+
+        def toUnicode(self) -> str:
+            return self._value
+
+    class _NameTable:
+        def __init__(self, records: list["TestNameAliases._Record"]) -> None:
+            self.names = records
+
+    class _Font:
+        def __init__(self, records: list["TestNameAliases._Record"]) -> None:
+            self._name = TestNameAliases._NameTable(records)
+
+        def get(self, tag: str):
+            return self._name if tag == "name" else None
+
+    def test_uses_only_full_and_postscript_names(self) -> None:
+        from src.font import _name_aliases
+
+        font = self._Font(
+            [
+                self._Record(1, "Segoe UI"),
+                self._Record(16, "Segoe UI"),
+                self._Record(4, "Segoe UI Italic"),
+                self._Record(6, "SegoeUI-Italic"),
+                self._Record(17, "Italic"),
+                self._Record(2, "Italic"),
+            ]
+        )
+        assert _name_aliases(font) == ["Segoe UI Italic", "SegoeUI-Italic"]
+
+    def test_deduplicates_names(self) -> None:
+        from src.font import _name_aliases
+
+        font = self._Font(
+            [
+                self._Record(4, "Segoe UI Bold"),
+                self._Record(4, "Segoe UI Bold"),
+                self._Record(6, "SegoeUI-Bold"),
+            ]
+        )
+        assert _name_aliases(font) == ["Segoe UI Bold", "SegoeUI-Bold"]
+
+    def test_missing_name_table_returns_empty(self) -> None:
+        from src.font import _name_aliases
+
+        class _EmptyFont:
+            def get(self, tag: str):
+                return None
+
+        assert _name_aliases(_EmptyFont()) == []
+
+
 # ---------------------------------------------------------------------------
 # resolve_font_path
 # ---------------------------------------------------------------------------
@@ -164,7 +221,7 @@ class TestReadFontMetadata:
         assert style in ("normal", "italic")
         assert fmt in ("truetype", "opentype", "woff", "woff2")
         assert isinstance(aliases, list)
-        assert family in aliases
+        assert aliases
 
     def test_nonexistent_file_raises(self) -> None:
         from src.font import read_font_metadata
@@ -214,7 +271,7 @@ class TestReadFontMetadataMany:
             assert 100 <= weight <= 1000
             assert style in ("normal", "italic")
             assert fmt in ("truetype", "opentype")
-            assert family in aliases
+            assert aliases
 
     def test_single_font_file_yields_one_entry(self, single_font_path: Path) -> None:
         from src.font import read_font_metadata_many
